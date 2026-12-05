@@ -19,6 +19,8 @@ export const demoScenarios = {
   },
 };
 
+export const formatCount = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
 export function buildDemoSnapshot(scenario, tick) {
   const base = demoScenarios[scenario];
   return {

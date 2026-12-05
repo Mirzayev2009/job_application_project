@@ -1,5 +1,17 @@
 .three-scene{position:absolute;inset:0;z-index:1;touch-action:none;outline:0}
 .three-scene canvas{touch-action:none}
+.map-hotspots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.map-hotspot{position:absolute;transform:translate(-50%,-125%);display:flex;align-items:center;gap:5px;min-height:28px;min-width:48px;padding:5px 8px;border:1px solid #ffffffcc;border-radius:7px;background:#173f30;color:#fff;box-shadow:0 3px 10px #183e3155;font-size:9px;font-weight:800;letter-spacing:.03em;white-space:nowrap;pointer-events:auto;touch-action:manipulation;transition:background .16s,box-shadow .16s,scale .16s}
+.map-hotspot[hidden]{display:none}
+.map-hotspot.point{background:#f6fff0;color:#315d3f;border-color:#9ac887}
+.map-hotspot.facility{background:#1b5742;color:#d7f47f}
+.map-hotspot:hover,.map-hotspot:focus-visible,.map-hotspot.selected{background:#d7f47f;color:#193b2d;border-color:#476b3d;box-shadow:0 4px 14px #183e3173;scale:1.1;z-index:2}
+.map-hotspot-dot{width:7px;height:7px;border-radius:50%;background:#d7f47f;flex:none}
+.map-hotspot.point .map-hotspot-dot{background:#70a456}
+.map-hotspot.selected .map-hotspot-dot,.map-hotspot:hover .map-hotspot-dot{background:#315d3f}
 .map-frame:has(.three-scene canvas) .map-compass,.map-frame:has(.three-scene canvas) .map-zoom,.map-frame:has(.three-scene canvas) .map-legend,.map-frame:has(.three-scene canvas) .map-detail{z-index:3}
-.map-frame:has(.three-scene canvas):after{content:"SURING · AYLANTIRING · YAQINLASHING";position:absolute;right:68px;bottom:17px;z-index:2;color:#3f664c;font-size:9px;font-weight:750;letter-spacing:.09em;background:#ffffffcc;padding:9px 11px;border-radius:5px;pointer-events:none}
-@media(max-width:760px){.map-frame:has(.three-scene canvas):after{content:"BARMOG‘INGIZ BILAN AYLANTIRING";right:10px;bottom:49px;font-size:8px}}
+.map-rotate{position:absolute;bottom:72px;right:17px;z-index:3;display:grid;grid-template-columns:repeat(2,36px);gap:4px}
+.map-rotate button{height:34px;display:grid;place-items:center;border:0;border-radius:7px;background:#fff;color:#52745a;box-shadow:0 3px 12px #28452e22}
+.map-rotate button:hover:not(:disabled){background:#e9f2e3}.map-rotate button:disabled{opacity:.45;cursor:not-allowed}
+.map-frame:has(.three-scene canvas):after{content:"BELGINI BOSING · SURIB AYLANTIRING · O‘NG TUGMA BILAN SILJITING · G‘ILDIRAK BILAN YAQINLASHING";position:absolute;right:17px;bottom:17px;z-index:2;color:#3f664c;font-size:8px;font-weight:750;letter-spacing:.04em;background:#ffffffcc;padding:9px 11px;border-radius:5px;pointer-events:none;max-width:52%;line-height:1.35}
+@media(max-width:760px){.map-hotspot{min-height:36px;min-width:44px}.map-rotate{bottom:112px;grid-template-columns:repeat(2,39px)}.map-rotate button{height:39px}.map-frame:has(.three-scene canvas):after{content:"BELGIGA TEGING · SURIB AYLANTIRING · IKKI BARMOQ BILAN SILJITING";right:10px;bottom:49px;font-size:8px;max-width:55%}}

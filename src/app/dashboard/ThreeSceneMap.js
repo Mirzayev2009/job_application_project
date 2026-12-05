@@ -200,10 +200,13 @@ function addDistrictLabels(scene) {
   }
 }
 
-export default function ThreeSceneMap({ buildings, vehicles, points, layers, selected, tilted, zoom, setZoom, onSelect, onReady, demoTick = 0, resetView = 0 }) {
+export default function ThreeSceneMap({ buildings, vehicles, points, layers, selected, tilted, zoom, setZoom, onSelect, onReady, demoTick = 0, resetView = 0, cameraCommand }) {
   const mount = useRef(null);
   const api = useRef(null);
-  const latest = useRef({ onSelect, onReady, setZoom });
+  const latest = useRef({ onSelect, setZoom });
+  const lastCameraCommand = useRef(null);
+
+  useEffect(() => { latest.current = { onSelect, setZoom }; }, [onSelect, setZoom]);
 
   useEffect(() => {
     const host = mount.current;
@@ -235,13 +238,14 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     controls.maxTargetRadius = 100;
     controls.target.set(0, -6, 15);
     controls.update();
-    const render = () => renderer.render(scene, camera);
+    let updateHotspots = () => {};
+    const render = () => { renderer.render(scene, camera); updateHotspots(); };
     controls.addEventListener("change", render);
-    controls.addEventListener("start", () => { renderer.domElement.style.cursor = "grabbing"; });
+    controls.addEventListener("start", () => { api.current?.animation?.kill(); renderer.domElement.style.cursor = "grabbing"; });
     controls.addEventListener("end", () => {
       renderer.domElement.style.cursor = "grab";
       const distance = camera.position.distanceTo(controls.target);
-      const displayZoom = Math.max(1, Math.min(1.6, Math.round((190 / distance) * 100) / 100));
+      const displayZoom = Math.max(.75, Math.min(2.4, Math.round((190 / distance) * 100) / 100));
       api.current.lastZoom = displayZoom;
       latest.current.setZoom(displayZoom);
     });
@@ -280,6 +284,44 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     const items = new Map();
     vehicles.forEach(v => items.set(v.id, addTruck(vehiclesGroup, v, materials)));
     points.forEach(p => items.set(p.id, p.icon === "facility" ? addFacility(pointsGroup, materials) : addCollectionPoint(pointsGroup, p, materials)));
+    const hotspotLayer = document.createElement("div");
+    hotspotLayer.className = "map-hotspots";
+    host.appendChild(hotspotLayer);
+    const hotspots = new Map();
+    for (const object of [...vehicles, ...points]) {
+      const button = document.createElement("button");
+      const isVehicle = object.id.startsWith("TR-");
+      button.type = "button";
+      button.className = `map-hotspot ${isVehicle ? "vehicle" : object.id === "F-01" ? "facility" : "point"}`;
+      button.dataset.mapId = object.id;
+      button.setAttribute("aria-label", isVehicle ? `${object.id} transportini xaritada tanlash` : `${object.name} nuqtasini xaritada tanlash`);
+      const dot = document.createElement("span");
+      dot.className = "map-hotspot-dot";
+      const label = document.createElement("span");
+      label.textContent = object.id === "F-01" ? "MAJMUA" : object.id;
+      button.append(dot, label);
+      button.addEventListener("click", () => latest.current.onSelect(object.id));
+      hotspotLayer.appendChild(button);
+      hotspots.set(object.id, button);
+    }
+    const projected = new THREE.Vector3();
+    let viewportWidth = 1, viewportHeight = 1;
+    updateHotspots = () => {
+      const width = viewportWidth, height = viewportHeight;
+      for (const [id, button] of hotspots) {
+        const item = items.get(id);
+        const visible = id.startsWith("TR-") ? vehiclesGroup.visible : pointsGroup.visible;
+        if (!visible || !item) { button.hidden = true; continue; }
+        projected.copy(item.group.position);
+        projected.y += id === "F-01" ? 13 : id.startsWith("TR-") ? 5.5 : 4.5;
+        projected.project(camera);
+        button.hidden = projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 1.12 || Math.abs(projected.y) > 1.12;
+        if (!button.hidden) {
+          button.style.left = `${Math.max(42, Math.min(width - 42, (projected.x * .5 + .5) * width))}px`;
+          button.style.top = `${Math.max(29, Math.min(height - 16, (-projected.y * .5 + .5) * height))}px`;
+        }
+      }
+    };
     const ring = new THREE.Mesh(new THREE.TorusGeometry(4.5, .45, 6, 28), new THREE.MeshBasicMaterial({ color: "#c8f067" }));
     ring.rotation.x = Math.PI / 2;
     ring.position.y = .48;
@@ -288,26 +330,46 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const pickables = [...vehiclesGroup.children, ...pointsGroup.children];
     let down = null;
-    function onDown(event) { down = [event.clientX, event.clientY]; }
-    function onUp(event) {
-      if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6) return;
-      down = null;
+    function hitAt(event) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
+      const pickables = [
+        ...(vehiclesGroup.visible ? vehiclesGroup.children : []),
+        ...(pointsGroup.visible ? pointsGroup.children : []),
+      ];
       const hit = raycaster.intersectObjects(pickables, true)[0];
-      if (!hit) return;
+      if (!hit) return null;
       let object = hit.object;
       while (object && !object.userData.selectId) object = object.parent;
-      if (object?.userData.selectId) latest.current.onSelect(object.userData.selectId);
+      return object?.userData.selectId || null;
     }
+    function onDown(event) { down = { id: event.pointerId, x: event.clientX, y: event.clientY }; }
+    function onMove(event) {
+      if (down) {
+        if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) renderer.domElement.style.cursor = "grabbing";
+        return;
+      }
+      renderer.domElement.style.cursor = hitAt(event) ? "pointer" : "grab";
+    }
+    function onUp(event) {
+      if (!down || down.id !== event.pointerId) return;
+      const clicked = Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 6;
+      down = null;
+      if (clicked) latest.current.onSelect(hitAt(event));
+    }
+    function onCancel() { down = null; renderer.domElement.style.cursor = "grab"; }
     renderer.domElement.addEventListener("pointerdown", onDown);
+    renderer.domElement.addEventListener("pointermove", onMove);
     renderer.domElement.addEventListener("pointerup", onUp);
+    renderer.domElement.addEventListener("pointercancel", onCancel);
+    renderer.domElement.addEventListener("pointerleave", onCancel);
 
     const resize = () => {
       const { width, height } = host.getBoundingClientRect();
+      viewportWidth = width;
+      viewportHeight = height;
       const ratio = Math.min(window.devicePixelRatio || 1, width < 600 ? 1.25 : 1.5);
       renderer.setSize(Math.max(1, Math.floor(width * ratio)), Math.max(1, Math.floor(height * ratio)), false);
       camera.aspect = Math.max(1, width) / Math.max(1, height);
@@ -319,13 +381,16 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     resize();
     const intersect = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) render(); });
     intersect.observe(host);
-    api.current = { scene, renderer, camera, controls, items, routeGroup, vehiclesGroup, pointsGroup, ring, render, lastZoom: 1, animation: null, motionTweens: [] };
+    api.current = { scene, renderer, camera, controls, items, hotspots, routeGroup, vehiclesGroup, pointsGroup, ring, render, lastZoom: 1, animation: null, motionTweens: [] };
     onReady(true);
     return () => {
       onReady(false);
       observer.disconnect(); intersect.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onDown);
+      renderer.domElement.removeEventListener("pointermove", onMove);
       renderer.domElement.removeEventListener("pointerup", onUp);
+      renderer.domElement.removeEventListener("pointercancel", onCancel);
+      renderer.domElement.removeEventListener("pointerleave", onCancel);
       controls.dispose();
       api.current?.animation?.kill();
       api.current?.motionTweens.forEach(tween => tween.kill());
@@ -338,6 +403,7 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
       allMaterials.forEach(m => { m.map?.dispose(); m.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
+      hotspotLayer.remove();
       api.current = null;
     };
   }, [buildings, vehicles, points, onReady]);
@@ -348,33 +414,38 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     a.routeGroup.visible = layers.routes;
     a.vehiclesGroup.visible = layers.vehicles;
     a.pointsGroup.visible = layers.points;
+    if (selected) a.ring.visible = selected.startsWith("TR-") ? layers.vehicles : layers.points;
     a.render();
-  }, [layers]);
+  }, [layers, selected]);
 
   useEffect(() => {
     const a = api.current;
     if (!a) return;
     const item = a.items.get(selected);
-    a.ring.visible = Boolean(item);
+    a.hotspots.forEach((button, id) => button.classList.toggle("selected", id === selected));
+    a.ring.visible = Boolean(item) && (selected?.startsWith("TR-") ? a.vehiclesGroup.visible : a.pointsGroup.visible);
     if (item) {
       a.ring.position.x = item.position.x;
       a.ring.position.z = item.position.z;
       a.ring.scale.setScalar(selected === "F-01" ? 2.7 : 1);
       const target = item.position;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const dx = target.x - a.controls.target.x;
-      const dz = target.z - a.controls.target.z;
+      const nextTarget = new THREE.Vector3(target.x, -6, target.z);
+      const direction = a.camera.position.clone().sub(a.controls.target).normalize();
+      const focusDistance = selected === "F-01" ? 142 : 122;
+      const destination = nextTarget.clone().addScaledVector(direction, focusDistance);
+      a.lastZoom = +(190 / focusDistance).toFixed(2);
+      latest.current.setZoom(a.lastZoom);
       if (reduced) {
-        a.controls.target.set(target.x, -6, target.z);
-        a.camera.position.x += dx;
-        a.camera.position.z += dz;
+        a.controls.target.copy(nextTarget);
+        a.camera.position.copy(destination);
         a.controls.update(); a.render();
       }
       else {
         a.animation?.kill();
         a.animation = gsap.timeline({ onUpdate: () => { a.controls.update(); a.render(); } })
-          .to(a.controls.target, { x: target.x, z: target.z, duration: .65, ease: "power2.out" }, 0)
-          .to(a.camera.position, { x: a.camera.position.x + dx, z: a.camera.position.z + dz, duration: .65, ease: "power2.out" }, 0);
+          .to(a.controls.target, { x: nextTarget.x, y: nextTarget.y, z: nextTarget.z, duration: .65, ease: "power2.out" }, 0)
+          .to(a.camera.position, { x: destination.x, y: destination.y, z: destination.z, duration: .65, ease: "power2.out" }, 0);
       }
     }
     a.render();
@@ -406,6 +477,24 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     a.animation?.kill();
     a.animation = gsap.to(a.camera.position, { x: next.x, y: next.y, z: next.z, duration: .4, ease: "power2.out", onUpdate: () => { a.controls.update(); a.render(); } });
   }, [zoom]);
+
+  useEffect(() => {
+    const a = api.current;
+    if (!a || !cameraCommand || lastCameraCommand.current === cameraCommand.id) return;
+    lastCameraCommand.current = cameraCommand.id;
+    if (!tilted) return;
+    const offset = a.camera.position.clone().sub(a.controls.target);
+    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraCommand.direction * Math.PI / 6);
+    const destination = a.controls.target.clone().add(offset);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    a.animation?.kill();
+    if (reduced) { a.camera.position.copy(destination); a.controls.update(); a.render(); }
+    else a.animation = gsap.to(a.camera.position, {
+      x: destination.x, y: destination.y, z: destination.z,
+      duration: .55, ease: "power2.out",
+      onUpdate: () => { a.controls.update(); a.render(); },
+    });
+  }, [cameraCommand, tilted]);
 
   useEffect(() => {
     const a = api.current;
@@ -447,5 +536,5 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     });
   }, [demoTick, selected, vehicles]);
 
-  return <div ref={mount} className="three-scene" aria-label="Interaktiv uch o‘lchamli operatsion xarita" role="img" />;
+  return <div ref={mount} className="three-scene" aria-label="Interaktiv uch o‘lchamli operatsion xarita" role="region" />;
 }

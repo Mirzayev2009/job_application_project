@@ -2,6 +2,7 @@
 
 import { Activity, ArrowUpRight, Boxes, Factory, MapPin, Users } from "lucide-react";
 import DemoAssistant from "./DemoAssistant";
+import { formatCount } from "./demo-data";
 
 const workers = [
   { initials: "AK", name: "Aziz Karimov", role: "Transport haydovchisi", area: "Yunusobod · 04", vehicle: "TR-014" },
@@ -38,7 +39,7 @@ export default function DemoFocusPanel({ activeTab, onSelect, snapshot, points }
   }
   if (activeTab === "Tahlil") return <section className="dashboard-panel focus-panel">
     <div className="panel-header"><div><h2>Tezkor tahlil</h2><p>Joriy demo ssenariysi</p></div><Activity size={19} /></div>
-    <div className="focus-metrics"><div><strong>{snapshot.efficiency}%</strong><span>Marshrut bajarilishi</span></div><div><strong>{snapshot.stops.toLocaleString("uz-UZ")}</strong><span>Yig‘ish nuqtalari</span></div><div><strong>{snapshot.collected} t</strong><span>Bugungi yig‘im</span></div></div>
+    <div className="focus-metrics"><div><strong>{snapshot.efficiency}%</strong><span>Marshrut bajarilishi</span></div><div><strong>{formatCount(snapshot.stops)}</strong><span>Yig‘ish nuqtalari</span></div><div><strong>{snapshot.collected} t</strong><span>Bugungi yig‘im</span></div></div>
     <div className="focus-summary"><span className="live-pulse" /> Qadam yangilanganda ma’lumot ham yangilanadi</div>
   </section>;
   if (activeTab === "AI yordamchi") return <DemoAssistant snapshot={snapshot} onSelect={onSelect} />;

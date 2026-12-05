@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, FileText, Send, Sparkles } from "lucide-react";
+import { formatCount } from "./demo-data";
 
 const prompts = ["Transport holati", "Bugungi yig‘im", "Hujjat tahlili"];
 
@@ -18,7 +19,7 @@ export default function DemoAssistant({ snapshot, onSelect }) {
     const lower = value.toLocaleLowerCase("uz");
     let answer;
     if (lower.includes("transport") || lower.includes("mashina")) answer = `Hozir ${snapshot.activeVehicles} ta transport faol. ${snapshot.alert}`;
-    else if (lower.includes("yig‘im") || lower.includes("chiqindi")) answer = `Bugungi yig‘im ${snapshot.collected} tonna, xizmat ko‘rsatilgan nuqtalar ${snapshot.stops.toLocaleString("uz-UZ")} ta.`;
+    else if (lower.includes("yig‘im") || lower.includes("chiqindi")) answer = `Bugungi yig‘im ${snapshot.collected} tonna, xizmat ko‘rsatilgan nuqtalar ${formatCount(snapshot.stops)} ta.`;
     else if (lower.includes("hujjat") || lower.includes("fayl")) answer = "Fayl tanlash demo rejimida ishlaydi. Haqiqiy hujjat tahlili uchun AI xizmati ulanishi kerak.";
     else answer = `Demo tavsiya: ${snapshot.insight}`;
     setMessages(current => [...current.slice(-5), { who: "user", text: value }, { who: "assistant", text: answer }]);
