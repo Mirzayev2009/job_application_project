@@ -9,6 +9,8 @@ const prompts = ["Transport holati", "Bugungi yig‘im", "Hujjat tahlili"];
 export default function DemoAssistant({ snapshot, onSelect }) {
   const [messages, setMessages] = useState([
     { who: "assistant", text: "Salom! Demo operatsion ma’lumotlari haqida so‘rashingiz mumkin." },
+    { who: "user", text: "Bugun qaysi yo‘nalish e’tibor talab qiladi?" },
+    { who: "assistant", text: "TR-008 yo‘nalishida kechikish bor. Vaziyatni xaritada tekshiring yoki transport bo‘limida qayta yo‘naltiring." },
   ]);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState(null);
