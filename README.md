@@ -13,6 +13,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Demo scope
 
-The dashboard includes a real Three.js 3D map with orbit, pan, zoom, selectable vehicles and collection points, route and point layers, and an overhead 2D mode. A lightweight SVG map remains as a fallback when WebGL is unavailable. The app also has vehicle search and focused panels for workers, collection points, recycling, analytics, and AI concepts. All operational data and AI text are illustrative. The document picker in the AI panel accepts a local filename but does not analyze the file.
+The dashboard includes a real Three.js 3D map with orbit, pan, zoom, selectable vehicles and collection points, route and point layers, district labels, focus shortcuts, and an overhead 2D mode. A lightweight SVG map remains as a fallback when WebGL is unavailable. The scene renders on interaction and demo steps, with capped pixel density on smaller screens.
+
+Choose a normal, peak-load, or alert scenario, then play, pause, step, or reset the simulation. These controls update KPIs, vehicle progress, map positions, charts, material totals, notifications, and recommendations. Vehicle search, map selection, chart period, navigation panels, and the demo assistant are interactive. All operational data and AI text are illustrative. The document picker in the AI panel accepts a local filename but does not analyze the file.
 
 This is a frontend concept. No backend, real GPS, GIS, CRM, or AI service is connected.

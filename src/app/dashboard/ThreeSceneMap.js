@@ -182,7 +182,25 @@ function addRoutes(scene) {
   return routes;
 }
 
-export default function ThreeSceneMap({ buildings, vehicles, points, layers, selected, tilted, zoom, setZoom, onSelect, onReady }) {
+function addDistrictLabels(scene) {
+  for (const [label, x, y] of [["YUNUSOBOD", 155, 120], ["MIRZO ULUG‘BEK", 755, 92], ["CHILONZOR", 775, 510], ["SARALASH MARKAZI", 478, 360]]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 96;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "rgba(28, 65, 45, .82)";
+    context.font = "700 30px Arial";
+    context.textAlign = "center";
+    context.fillText(label, 256, 57);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+    const position = world(x, y);
+    sprite.position.set(position.x, label === "SARALASH MARKAZI" ? 12 : 7, position.z);
+    sprite.scale.set(label === "SARALASH MARKAZI" ? 30 : 25, 4.7, 1);
+    scene.add(sprite);
+  }
+}
+
+export default function ThreeSceneMap({ buildings, vehicles, points, layers, selected, tilted, zoom, setZoom, onSelect, onReady, demoTick = 0, resetView = 0 }) {
   const mount = useRef(null);
   const api = useRef(null);
   const latest = useRef({ onSelect, onReady, setZoom });
@@ -255,6 +273,7 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     addRoads(scene, materials);
     addBuildings(scene, buildings);
     addTrees(scene);
+    addDistrictLabels(scene);
     const routeGroup = addRoutes(scene);
     const vehiclesGroup = new THREE.Group(), pointsGroup = new THREE.Group();
     scene.add(vehiclesGroup, pointsGroup);
@@ -300,7 +319,7 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     resize();
     const intersect = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) render(); });
     intersect.observe(host);
-    api.current = { scene, renderer, camera, controls, items, routeGroup, vehiclesGroup, pointsGroup, ring, render, lastZoom: 1, animation: null };
+    api.current = { scene, renderer, camera, controls, items, routeGroup, vehiclesGroup, pointsGroup, ring, render, lastZoom: 1, animation: null, motionTweens: [] };
     onReady(true);
     return () => {
       onReady(false);
@@ -309,13 +328,14 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
       renderer.domElement.removeEventListener("pointerup", onUp);
       controls.dispose();
       api.current?.animation?.kill();
+      api.current?.motionTweens.forEach(tween => tween.kill());
       const geometries = new Set(), allMaterials = new Set();
       scene.traverse(object => {
         if (object.geometry) geometries.add(object.geometry);
         if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => allMaterials.add(m));
       });
       geometries.forEach(g => g.dispose());
-      allMaterials.forEach(m => m.dispose());
+      allMaterials.forEach(m => { m.map?.dispose(); m.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
       api.current = null;
@@ -386,6 +406,46 @@ export default function ThreeSceneMap({ buildings, vehicles, points, layers, sel
     a.animation?.kill();
     a.animation = gsap.to(a.camera.position, { x: next.x, y: next.y, z: next.z, duration: .4, ease: "power2.out", onUpdate: () => { a.controls.update(); a.render(); } });
   }, [zoom]);
+
+  useEffect(() => {
+    const a = api.current;
+    if (!a) return;
+    a.animation?.kill();
+    a.controls.enableRotate = true;
+    a.controls.maxPolarAngle = 1.25;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      a.controls.target.set(0, -6, 15);
+      a.camera.position.set(88, 107, 140);
+      a.controls.update(); a.render();
+    } else {
+      a.animation = gsap.timeline({ onUpdate: () => { a.controls.update(); a.render(); } })
+        .to(a.controls.target, { x: 0, y: -6, z: 15, duration: .65, ease: "power2.out" }, 0)
+        .to(a.camera.position, { x: 88, y: 107, z: 140, duration: .65, ease: "power2.out" }, 0);
+    }
+  }, [resetView]);
+
+  useEffect(() => {
+    const a = api.current;
+    if (!a) return;
+    a.motionTweens.forEach(tween => tween.kill());
+    a.motionTweens = [];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    vehicles.forEach((vehicle, index) => {
+      const item = a.items.get(vehicle.id);
+      if (!item) return;
+      const base = world(vehicle.x, vehicle.y);
+      const step = demoTick % 7;
+      const next = { x: base.x + step * (index % 2 ? -1.1 : 1.2), z: base.z + step * (index % 2 ? .72 : -.7) };
+      const update = () => {
+        item.position.set(item.group.position.x, 0, item.group.position.z);
+        if (selected === vehicle.id) { a.ring.position.x = item.position.x; a.ring.position.z = item.position.z; }
+        a.render();
+      };
+      if (reduced) { item.group.position.x = next.x; item.group.position.z = next.z; update(); }
+      else a.motionTweens.push(gsap.to(item.group.position, { ...next, duration: .72, ease: "power2.inOut", onUpdate: update }));
+    });
+  }, [demoTick, selected, vehicles]);
 
   return <div ref={mount} className="three-scene" aria-label="Interaktiv uch o‘lchamli operatsion xarita" role="img" />;
 }
