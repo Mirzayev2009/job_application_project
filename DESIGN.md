@@ -11,7 +11,7 @@ The demo has two distinct modes connected by one identity.
 ## Operations dashboard
 - Purpose: scan the city operation and explore sample vehicles, collection points, workers, material flow, and AI concepts.
 - Visual world: pale sage workspace, white operational panels, dark forest sidebar, lime active states. Data remains legible ahead of decoration.
-- Map: vector-built 2.5D demo map with extruded buildings, facility, route lines, markers, zoom, layer switches, and a 3D/2D tilt toggle. It is a concept map, not a GIS or live tracking integration.
+- Map: Three.js scene with real 3D buildings, trucks, bins, trees, facility structures, routes, camera orbit, pan, zoom, raycast selection, and an overhead mode. Static geometry uses instancing, and the scene renders on interaction. A vector fallback remains for devices without WebGL. It is a concept map, not a GIS or live tracking integration.
 - Navigation: sidebar selection changes the heading and relevant right-side module. Map markers and fleet rows open details.
 - Data: every figure, location, status, recommendation, and product outcome is illustrative.
 

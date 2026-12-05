@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import dynamic from "next/dynamic";
 import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, Boxes, CalendarDays, ChevronDown, CircleHelp, Factory, FileText, LayoutDashboard, Layers3, Map, MapPin, Maximize2, Menu, Minus, Plus, Recycle, Search, ShieldCheck, Sparkles, Truck, Users, X } from "lucide-react";
 
 gsap.registerPlugin(useGSAP);
+const ThreeSceneMap = dynamic(() => import("./ThreeSceneMap"), { ssr: false });
 
 const vehicles = [
   { id: "TR-014", driver: "Aziz R.", route: "Yunusobod · 04", status: "Marshrutda", statusType: "green", progress: 76, x: 286, y: 155, color: "#c9e765" },
@@ -51,12 +53,13 @@ function Building({ b }) {
 }
 
 function OperationsMap({ layers, selected, onSelect, zoom, setZoom, tilted }) {
+  const [webglReady, setWebglReady] = useState(false);
   const selectedVehicle = vehicles.find(v => v.id === selected);
   const selectedPoint = points.find(p => p.id === selected);
   const selectedData = selectedVehicle || selectedPoint;
   return <div className="map-frame">
-    <div className="map-canvas" style={{ transform: tilted ? `perspective(950px) rotateX(16deg) scale(${zoom * 1.08})` : `scale(${zoom})` }}>
-      <svg viewBox="0 0 960 580" role="img" aria-label="Toshkent hududlarining tasviriy 3D xaritasi, transport va yig‘ish nuqtalari" preserveAspectRatio="xMidYMid slice">
+    <div className="map-canvas" style={{ transform: webglReady ? "none" : tilted ? `perspective(950px) rotateX(16deg) scale(${zoom * 1.08})` : `scale(${zoom})` }}>
+      {!webglReady && <svg viewBox="0 0 960 580" role="img" aria-label="Toshkent hududlarining tasviriy xaritasi, transport va yig‘ish nuqtalari" preserveAspectRatio="xMidYMid slice">
         <rect width="960" height="580" fill="#e8ede4" />
         <path d="M0 70L960 20M0 224L960 177M0 390L960 345M0 558L960 520M87 0L44 580M270 0L246 580M457 0L437 580M656 0L632 580M833 0L807 580" stroke="#d8dfd5" strokeWidth="34" fill="none" />
         <path d="M0 70L960 20M0 224L960 177M0 390L960 345M0 558L960 520M87 0L44 580M270 0L246 580M457 0L437 580M656 0L632 580M833 0L807 580" stroke="#f7f6ed" strokeWidth="23" fill="none" />
@@ -75,7 +78,8 @@ function OperationsMap({ layers, selected, onSelect, zoom, setZoom, tilted }) {
         {layers.routes && <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path className="route-line" d="M286 155L303 193L355 209L421 204L478 256L555 273L635 294L711 384" stroke="#719a45" strokeWidth="5" strokeDasharray="9 8" /><path className="route-line" d="M419 423L375 386L303 402L217 280L286 155" stroke="#d2a24e" strokeWidth="5" strokeDasharray="9 8" /><path className="route-line" d="M772 166L724 203L635 294L558 290L478 256" stroke="#7a9ab6" strokeWidth="5" strokeDasharray="9 8" /></g>}
         {layers.points && points.map(p => <g key={p.id} className={`map-marker ${selected === p.id ? "is-selected" : ""}`} role="button" tabIndex="0" aria-label={p.name} onClick={() => onSelect(p.id)} onKeyDown={e => (e.key === "Enter" || e.key === " ") && onSelect(p.id)} transform={`translate(${p.x} ${p.y})`}><circle r="23" fill={p.icon === "facility" ? "#17392e" : "#ffffff"} stroke={p.icon === "facility" ? "#d7f47f" : "#a6c472"} strokeWidth="3" /><circle r="30" fill="none" stroke="#8eae74" opacity=".35" />{p.icon === "facility" ? <path d="M0 -11L2 -3L10 0L2 3L0 11L-2 3L-10 0L-2 -3Z" fill="#d7f47f" /> : <g fill="none" stroke="#456d41" strokeWidth="2" strokeLinejoin="round"><rect x="-9" y="-7" width="18" height="15" rx="2" /><path d="M-5 -2H5M-5 3H5" /></g>}</g>)}
         {layers.vehicles && vehicles.map(v => <g key={v.id} className={`map-marker truck-marker ${selected === v.id ? "is-selected" : ""}`} role="button" tabIndex="0" aria-label={`${v.id} transporti`} onClick={() => onSelect(v.id)} onKeyDown={e => (e.key === "Enter" || e.key === " ") && onSelect(v.id)} transform={`translate(${v.x} ${v.y})`}><circle r="28" fill="#254636" opacity=".16" /><rect x="-20" y="-13" width="40" height="27" rx="8" fill="#173e30" stroke={v.color} strokeWidth="2.5" /><rect x="-13" y="-6" width="17" height="11" rx="2" fill={v.color} /><rect x="7" y="-5" width="7" height="10" rx="2" fill="#a4c6b4" /><circle cx="-10" cy="15" r="3" fill="#173e30" /><circle cx="12" cy="15" r="3" fill="#173e30" /></g>)}
-      </svg>
+      </svg>}
+      <ThreeSceneMap buildings={buildings} vehicles={vehicles} points={points} layers={layers} selected={selected} tilted={tilted} zoom={zoom} setZoom={setZoom} onSelect={onSelect} onReady={setWebglReady} />
     </div>
     <div className="map-compass"><span>N</span><span>↗</span></div>
     <div className="map-zoom"><button type="button" onClick={() => setZoom(Math.min(1.6, +(zoom + .15).toFixed(2)))} aria-label="Xaritani yaqinlashtirish"><Plus size={17} /></button><span>{Math.round(zoom * 100)}%</span><button type="button" onClick={() => setZoom(Math.max(1, +(zoom - .15).toFixed(2)))} aria-label="Xaritani uzoqlashtirish"><Minus size={17} /></button></div>
