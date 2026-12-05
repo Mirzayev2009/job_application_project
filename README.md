@@ -1,0 +1,18 @@
+# AYLANA frontend demo
+
+A Next.js demo for a waste collection and recycling platform. The public homepage at `/` leads into the operations dashboard at `/dashboard`.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Demo scope
+
+The dashboard includes an interactive vector 2.5D map, route and point layers, zoom and tilt controls, vehicle selection and search, and focused panels for workers, collection points, recycling, analytics, and AI concepts. All operational data and AI text are illustrative. The document picker in the AI panel accepts a local filename but does not analyze the file.
+
+This is a frontend concept. No backend, real GPS, GIS, CRM, or AI service is connected.

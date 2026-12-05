@@ -1,0 +1,22 @@
+# AYLANA demo design
+
+The demo has two distinct modes connected by one identity.
+
+## Public homepage
+- Purpose: establish the recycling story and lead visitors into the app.
+- Visual world: deep forest green, lime accents, an architectural facility image, large Uzbek display type, restrained orbital geometry.
+- Main action: “Demoni ko‘rish” opens `/dashboard`.
+- Motion: GSAP entrance and scroll parallax on desktop; mobile and reduced-motion views remain immediately readable.
+
+## Operations dashboard
+- Purpose: scan the city operation and explore sample vehicles, collection points, workers, material flow, and AI concepts.
+- Visual world: pale sage workspace, white operational panels, dark forest sidebar, lime active states. Data remains legible ahead of decoration.
+- Map: vector-built 2.5D demo map with extruded buildings, facility, route lines, markers, zoom, layer switches, and a 3D/2D tilt toggle. It is a concept map, not a GIS or live tracking integration.
+- Navigation: sidebar selection changes the heading and relevant right-side module. Map markers and fleet rows open details.
+- Data: every figure, location, status, recommendation, and product outcome is illustrative.
+
+## Shared rules
+- Local Geist font files support offline builds.
+- Lucide icons use a consistent stroke system.
+- Primary body color is forest ink; interactive accents are lime or muted green.
+- Focus rings, reduced motion, keyboard marker activation, and mobile layouts are part of the shipped UI.
